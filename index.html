@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thang Đo Chỉ Số Khuyết Tật Oswestry (ODI) 2.1b</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            scroll-behavior: smooth;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased">
+
+    <div class="max-w-4xl mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="bg-white rounded-xl shadow-md p-6 md:p-8 mb-8 border-t-4 border-blue-600">
+            <h1 class="text-2xl md:text-3xl font-bold text-center text-gray-900 mb-4">
+                THANG ĐO CHỈ SỐ KHUYẾT TẬT OSWESTRY (ODI) 2.1b
+            </h1>
+            <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded text-sm md:text-base text-gray-700">
+                <p class="mb-2">Bộ câu hỏi khảo sát này được thiết kế để cung cấp cho chúng tôi thông tin về vấn đề ở lưng (hoặc chân) ảnh hưởng đến khả năng bạn xoay xở trong cuộc sống hằng ngày như thế nào.</p>
+                <p class="font-medium text-blue-800">Vui lòng trả lời tất cả các mục. Đánh dấu vào một ô duy nhất trong mỗi mục mà mô tả gần đúng nhất với tình trạng của bạn vào hôm nay.</p>
+            </div>
+        </div>
+
+        <!-- Form Container -->
+        <form id="odi-form" class="space-y-6">
+            <div id="questions-container">
+                <!-- Các câu hỏi sẽ được tạo tự động bằng JavaScript ở đây -->
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="sticky bottom-4 z-10 bg-white/90 backdrop-blur shadow-lg rounded-xl p-4 flex flex-col sm:flex-row gap-4 justify-between items-center border border-gray-200">
+                <div class="text-sm text-gray-600 font-medium" id="completion-status">
+                    Đã trả lời: 0/10 mục
+                </div>
+                <div class="flex gap-3 w-full sm:w-auto">
+                    <button type="button" onclick="resetForm()" class="flex-1 sm:flex-none px-6 py-2.5 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors">
+                        <i class="fas fa-undo mr-2"></i> Làm lại
+                    </button>
+                    <button type="button" onclick="calculateScore()" class="flex-1 sm:flex-none px-6 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors shadow-md hover:shadow-lg">
+                        <i class="fas fa-calculator mr-2"></i> Tính điểm
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Result Modal / Section (Hidden by default) -->
+        <div id="result-section" class="hidden mt-8 bg-white rounded-xl shadow-xl overflow-hidden border border-gray-200">
+            <div class="bg-gradient-to-r from-blue-600 to-indigo-700 p-6 text-center">
+                <h2 class="text-2xl font-bold text-white mb-2">Kết quả đánh giá ODI</h2>
+                <div class="inline-block bg-white text-blue-700 text-4xl font-extrabold px-6 py-3 rounded-lg shadow-inner mt-2">
+                    <span id="final-score">0</span>%
+                </div>
+            </div>
+            
+            <div class="p-6 md:p-8">
+                <div class="max-w-2xl mx-auto">
+                    <!-- Chi tiết tính toán -->
+                    <div class="bg-gray-50 p-4 rounded-lg border border-gray-100">
+                        <h3 class="text-lg font-bold text-gray-800 border-b pb-2 mb-3">Chi tiết công thức</h3>
+                        <div class="flex items-center justify-center mb-4">
+                            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Oswestry_Disability_Index_Formula.svg/512px-Oswestry_Disability_Index_Formula.svg.png" 
+                                 onerror="this.style.display='none'" alt="Công thức ODI" class="h-12 opacity-80 hidden">
+                            <!-- Hiển thị công thức bằng HTML -->
+                            <div class="text-center font-serif text-lg">
+                                <span class="italic font-bold">ODI</span> = 
+                                <span class="inline-flex flex-col text-center align-middle mx-2">
+                                    <span class="border-b-2 border-gray-800 pb-1 px-2" id="detail-total">Tổng điểm</span>
+                                    <span class="pt-1 px-2" id="detail-denominator">5 × Số câu</span>
+                                </span>
+                                × 100
+                            </div>
+                        </div>
+                        <ul class="text-sm text-gray-600 space-y-2">
+                            <li class="flex justify-between"><span>Tổng điểm các câu:</span> <strong id="stat-total" class="text-gray-900">0</strong></li>
+                            <li class="flex justify-between"><span>Số câu đã trả lời:</span> <strong id="stat-answered" class="text-gray-900">0</strong></li>
+                            <li class="flex justify-between"><span>Số câu bỏ qua:</span> <strong id="stat-skipped" class="text-gray-900">0</strong></li>
+                            <li class="flex justify-between border-t pt-2 mt-2"><span>Tính toán:</span> <strong id="stat-calc" class="text-blue-600 font-mono bg-blue-50 px-2 py-0.5 rounded">0 / 0 × 100</strong></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center text-xs text-gray-400 mt-8 mb-4">
+            <p>ODI © Jeremy Fairbank, 1980. All Rights Reserved.</p>
+            <p>ODI_AU2.1b_vie-VN_nonMapi</p>
+        </div>
+    </div>
+
+    <script>
+        // Dữ liệu các câu hỏi
+        const questionnaireData = [
+            {
+                id: "q1",
+                title: "Mục 1 - Cường độ đau",
+                options: [
+                    "Hiện tại tôi không thấy đau.",
+                    "Hiện tại cơn đau rất nhẹ.",
+                    "Hiện tại cơn đau ở mức vừa phải.",
+                    "Hiện tại cơn đau khá nặng.",
+                    "Hiện tại cơn đau rất nặng.",
+                    "Hiện tại đau không tưởng tượng được."
+                ]
+            },
+            {
+                id: "q2",
+                title: "Mục 2 - Chăm sóc cá nhân (Tắm rửa, mặc quần áo, v.v ...)",
+                options: [
+                    "Tôi có thể tự chăm sóc bản thân mình bình thường mà không gây đau thêm.",
+                    "Tôi có thể tự chăm sóc bản thân mình bình thường nhưng việc này gây đau.",
+                    "Tôi thấy đau khi tự chăm sóc bản thân và tôi làm việc đó chậm và cẩn thận.",
+                    "Tôi cần vài sự giúp đỡ nhưng hầu hết vẫn tự chăm sóc bản thân.",
+                    "Tôi cần sự giúp đỡ mỗi ngày trong hầu hết việc tự chăm sóc bản thân.",
+                    "Tôi không tự thay quần áo, tắm rửa khó khăn và không ra khỏi giường."
+                ]
+            },
+            {
+                id: "q3",
+                title: "Mục 3 – Nâng đồ vật",
+                options: [
+                    "Tôi có thể nâng vật nặng mà không gây đau thêm.",
+                    "Tôi có thể nâng vật nặng nhưng việc này gây đau thêm.",
+                    "Cơn đau ngăn cản tôi nâng vật nặng lên từ sàn nhà nhưng tôi có thể làm được nếu chúng đặt ở vị trí thuận tiện, ví dụ như trên bàn.",
+                    "Cơn đau ngăn cản tôi nâng vật nặng nhưng tôi có thể tự nâng được vật nhẹ đến vừa phải nếu chúng được đặt ở vị trí thuận tiện.",
+                    "Tôi chỉ có thể nâng những vật rất nhẹ.",
+                    "Tôi không thể nâng hoặc cầm theo bất cứ vật gì."
+                ]
+            },
+            {
+                id: "q4",
+                title: "Mục 4 - Đi bộ",
+                options: [
+                    "Cơn đau không ngăn cản tôi đi bộ ở bất kỳ khoảng cách nào.",
+                    "Cơn đau khiến tôi không thể đi bộ hơn 1,6 kilômét.",
+                    "Cơn đau khiến tôi không thể đi bộ hơn 400 mét.",
+                    "Cơn đau khiến tôi không thể đi bộ hơn 90 mét.",
+                    "Tôi chỉ có thể đi bộ với gậy hoặc nạng.",
+                    "Phần lớn thời gian tôi nằm trên giường và phải bò vào nhà vệ sinh."
+                ]
+            },
+            {
+                id: "q5",
+                title: "Mục 5 - Ngồi",
+                options: [
+                    "Tôi có thể ngồi trên bất kỳ chiếc ghế nào bao lâu tùy thích.",
+                    "Tôi có thể ngồi trên chiếc ghế yêu thích của mình bao lâu tùy thích.",
+                    "Đau khiến tôi không thể ngồi lâu hơn 1 giờ đồng hồ.",
+                    "Đau khiến tôi không thể ngồi lâu hơn nửa giờ đồng hồ.",
+                    "Đau khiến tôi không thể ngồi lâu hơn 10 phút.",
+                    "Đau khiến tôi không thể ngồi được chút nào."
+                ]
+            },
+            {
+                id: "q6",
+                title: "Mục 6 - Đứng",
+                options: [
+                    "Tôi có thể đứng bao lâu tùy thích mà không gây đau thêm.",
+                    "Tôi có thể đứng bao lâu tùy thích nhưng việc này gây đau thêm.",
+                    "Đau khiến tôi không thể đứng lâu hơn 1 giờ đồng hồ.",
+                    "Đau khiến tôi không thể đứng lâu hơn nửa giờ đồng hồ.",
+                    "Đau khiến tôi không thể đứng lâu hơn 10 phút.",
+                    "Đau khiến tôi không đứng được chút nào."
+                ]
+            },
+            {
+                id: "q7",
+                title: "Mục 7 – Giấc ngủ",
+                options: [
+                    "Giấc ngủ của tôi chưa bao giờ bị cơn đau làm phiền.",
+                    "Giấc ngủ của tôi thỉnh thoảng bị cơn đau làm phiền.",
+                    "Vì đau nên tôi ngủ ít hơn 6 giờ đồng hồ.",
+                    "Vì đau nên tôi ngủ ít hơn 4 giờ đồng hồ.",
+                    "Vì đau nên tôi ngủ ít hơn 2 giờ đồng hồ.",
+                    "Đau khiến tôi không ngủ được chút nào."
+                ]
+            },
+            {
+                id: "q8",
+                title: "Mục 8 - Đời sống tình dục (nếu phù hợp)",
+                options: [
+                    "Đời sống tình dục của tôi bình thường và không gây đau thêm.",
+                    "Đời sống tình dục của tôi bình thường nhưng lại gây đau thêm một chút.",
+                    "Đời sống tình dục của tôi gần như bình thường nhưng rất đau.",
+                    "Đời sống tình dục của tôi bị hạn chế nghiêm trọng vì cơn đau.",
+                    "Đời sống tình dục của tôi hầu như không còn vì cơn đau.",
+                    "Cơn đau cản trở hoàn toàn đời sống tình dục của tôi."
+                ]
+            },
+            {
+                id: "q9",
+                title: "Mục 9 - Đời sống xã hội ( như: gặp gỡ bạn bè, tham dự sự kiện, hoặc tham gia hoạt động cộng đồng, v.v…)",
+                options: [
+                    "Đời sống xã hội của tôi bình thường và không gây đau thêm.",
+                    "Đời sống xã hội của tôi bình thường nhưng nó làm tăng mức độ đau.",
+                    "Cơn đau không ảnh hưởng đáng kể đến đời sống xã hội của tôi ngoại trừ việc giới hạn những sở thích tốn nhiều năng lượng như chơi thể thao, v.v.",
+                    "Cơn đau đã hạn chế đời sống xã hội của tôi và tôi không ra ngoài thường xuyên như trước.",
+                    "Cơn đau đã thu hẹp đời sống xã hội của tôi còn trong phạm vi nhà ở của tôi.",
+                    "Tôi không có đời sống xã hội vì đau."
+                ]
+            },
+            {
+                id: "q10",
+                title: "Mục 10 - Di chuyển",
+                options: [
+                    "Tôi có thể di chuyển đến bất cứ nơi nào mà không cảm thấy đau.",
+                    "Tôi có thể di chuyển đến bất cứ nơi nào nhưng việc này gây đau thêm.",
+                    "Mặc dù rất đau đớn nhưng tôi vẫn đi được những chuyến đi hơn 2 giờ đồng hồ.",
+                    "Cơn đau khiến tôi chỉ đi những chuyến đi dưới một giờ đồng hồ.",
+                    "Cơn đau khiến tôi chỉ đi được những chuyến đi cần thiết ngắn dưới 30 phút.",
+                    "Cơn đau ngăn cản tôi khỏi những chuyến đi ngoại trừ đi đến nơi điều trị."
+                ]
+            }
+        ];
+
+        const container = document.getElementById('questions-container');
+
+        // Hàm Render giao diện câu hỏi
+        function renderQuestions() {
+            container.innerHTML = '';
+            questionnaireData.forEach((q, index) => {
+                let optionsHTML = '';
+                
+                // Tạo các lựa chọn từ 0 đến 5
+                q.options.forEach((optText, optIndex) => {
+                    const inputId = `${q.id}_opt${optIndex}`;
+                    optionsHTML += `
+                        <div class="relative">
+                            <input type="radio" name="${q.id}" id="${inputId}" value="${optIndex}" 
+                                class="peer hidden" onchange="updateProgress()">
+                            <label for="${inputId}" 
+                                class="flex items-center p-3 sm:p-4 border border-gray-200 rounded-lg cursor-pointer bg-white 
+                                transition-all duration-200 ease-in-out
+                                hover:bg-gray-50 
+                                peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:ring-1 peer-checked:ring-blue-500">
+                                <div class="flex-shrink-0 w-5 h-5 rounded-full border-2 border-gray-300 mr-3 flex items-center justify-center peer-checked:border-blue-500">
+                                    <div class="w-2.5 h-2.5 bg-blue-500 rounded-full scale-0 transition-transform duration-200"></div>
+                                </div>
+                                <span class="text-sm md:text-base text-gray-700 font-medium">${optText}</span>
+                            </label>
+                        </div>
+                    `;
+                });
+
+                // HTML cho một khối câu hỏi
+                const questionCard = `
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden" id="card-${q.id}">
+                        <div class="bg-gray-50 px-5 py-4 border-b border-gray-200 flex justify-between items-center">
+                            <h3 class="font-bold text-gray-800 text-lg">${q.title}</h3>
+                            <button type="button" onclick="clearSelection('${q.id}')" 
+                                class="text-xs text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 px-2 py-1 rounded transition-colors"
+                                title="Bỏ chọn câu này nếu không áp dụng (ví dụ để trống)">
+                                <i class="fas fa-times mr-1"></i> Bỏ chọn
+                            </button>
+                        </div>
+                        <div class="p-5 space-y-3">
+                            ${optionsHTML}
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += questionCard;
+            });
+
+            // Add custom CSS dynamically for the custom radio button dot
+            const style = document.createElement('style');
+            style.innerHTML = `
+                input:checked + label > div > div {
+                    transform: scale(1);
+                }
+            `;
+            document.head.appendChild(style);
+        }
+
+        // Bỏ chọn một câu hỏi cụ thể
+        function clearSelection(questionId) {
+            const radios = document.querySelectorAll(`input[name="${questionId}"]`);
+            radios.forEach(r => r.checked = false);
+            updateProgress();
+        }
+
+        // Cập nhật thanh trạng thái phía dưới
+        function updateProgress() {
+            let answered = 0;
+            questionnaireData.forEach(q => {
+                const selected = document.querySelector(`input[name="${q.id}"]:checked`);
+                if (selected) answered++;
+            });
+            document.getElementById('completion-status').innerHTML = `Đã trả lời: <span class="font-bold text-blue-600">${answered}/10</span> mục`;
+        }
+
+        // Làm lại từ đầu
+        function resetForm() {
+            if(confirm('Bạn có chắc chắn muốn xóa tất cả các lựa chọn và làm lại từ đầu?')) {
+                document.getElementById('odi-form').reset();
+                document.getElementById('result-section').classList.add('hidden');
+                updateProgress();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        // Hàm Tính điểm
+        function calculateScore() {
+            let totalScore = 0;
+            let answeredCount = 0;
+
+            questionnaireData.forEach(q => {
+                const selected = document.querySelector(`input[name="${q.id}"]:checked`);
+                if (selected) {
+                    totalScore += parseInt(selected.value);
+                    answeredCount++;
+                }
+            });
+
+            if (answeredCount === 0) {
+                alert('Vui lòng trả lời ít nhất 1 mục để tính điểm!');
+                return;
+            }
+
+            // Tính ODI theo công thức: (Total / (5 * số câu)) * 100
+            const denominator = answeredCount * 5;
+            let odi = (totalScore / denominator) * 100;
+            
+            // Làm tròn 2 chữ số thập phân
+            odi = Math.round(odi * 100) / 100; 
+
+            showResult(totalScore, answeredCount, denominator, odi);
+        }
+
+        function showResult(totalScore, answeredCount, denominator, odi) {
+            const resultSection = document.getElementById('result-section');
+            resultSection.classList.remove('hidden');
+
+            // Cập nhật số liệu chi tiết
+            document.getElementById('final-score').innerText = odi;
+            document.getElementById('detail-total').innerText = totalScore;
+            document.getElementById('detail-denominator').innerText = `5 × ${answeredCount}`;
+            
+            document.getElementById('stat-total').innerText = `${totalScore} điểm`;
+            document.getElementById('stat-answered').innerText = `${answeredCount} câu`;
+            document.getElementById('stat-skipped').innerText = `${10 - answeredCount} câu`;
+            document.getElementById('stat-calc').innerText = `(${totalScore} / ${denominator}) × 100 = ${odi}%`;
+
+            // Cuộn xuống kết quả
+            setTimeout(() => {
+                resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+        }
+
+        // Khởi tạo form khi tải trang
+        document.addEventListener('DOMContentLoaded', () => {
+            renderQuestions();
+            updateProgress();
+        });
+
+    </script>
+</body>
+</html>
